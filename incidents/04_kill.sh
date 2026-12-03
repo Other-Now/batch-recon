@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Incident 04: kill -9 the batch mid-posting, rerun through the driver, count duplicates.
-# TRIALS independent trials per mode: fresh run -> SIGKILL 50-600 ms into the post phase
+# TRIALS independent trials per mode: fresh run -> SIGKILL 50..KILL_MAX_MS ms into posting
 # -> rerun to completion -> usp_verify.
 #   TRIALS=10 incidents/04_kill.sh
 set -uo pipefail
 source "$(dirname "$0")/common.sh"
 TRIALS="${TRIALS:-10}"
+KILL_MAX_MS="${KILL_MAX_MS:-600}"   # kill lands 50..KILL_MAX_MS ms into the post phase
 OUT="$RES_DIR/04_kill.txt"; : > "$OUT"
 say() { echo "$@" | tee -a "$OUT"; }
 
@@ -15,7 +16,7 @@ trial() {   # <mode> <n>  -> prints one result row
   "$BIN" --date "$RECON_DATE" --workers 4 --post-mode "$mode" > "$log" 2>&1 &
   local pid=$!
   for _ in $(seq 1200); do grep -q "phase=post" "$log" 2>/dev/null && break; sleep 0.01; done
-  local delay_ms=$(( RANDOM % 551 + 50 ))
+  local delay_ms=$(( RANDOM % (KILL_MAX_MS - 49) + 50 ))
   sleep "$(printf '0.%03d' "$delay_ms")"
   local killed=no posted_at_kill=-
   if kill -9 "$pid" 2>/dev/null; then

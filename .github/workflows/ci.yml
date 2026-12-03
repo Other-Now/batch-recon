@@ -37,7 +37,7 @@ jobs:
       - name: Incident 03 - blocking
         run: HOLD_S=10 incidents/03_blocking.sh
       - name: Incident 04 - kill -9 mid-batch
-        run: TRIALS=5 incidents/04_kill.sh
+        run: TRIALS=5 KILL_MAX_MS=120 incidents/04_kill.sh
       - name: Assertions
         run: scripts/ci_assert.sh
       - name: Log summary
