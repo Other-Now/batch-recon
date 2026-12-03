@@ -1,0 +1,44 @@
+== A: healthy (index present)
+proc_name execs avg_elapsed_ms avg_logical_reads
+--------- ----- -------------- -----------------
+usp_match_chunk 100 72 1478
+usp_post_chunk 100 17 1730
+physical_op tbl idx est_rows
+----------- --- --- --------
+Hash Match [stmt_line] [IX_stmt_date_acct_ref] 789411.0
+Nested Loops [recon_run] [PK_recon_run] 1.0
+Index Seek [stmt_line] [IX_stmt_date_acct_ref] 404551.0
+equality_columns inequality_columns included_columns avg_impact_pct user_seeks
+---------------- ------------------ ---------------- -------------- ----------
+== B: after migration 0042 (index dropped)
+proc_name execs avg_elapsed_ms avg_logical_reads
+--------- ----- -------------- -----------------
+usp_match_chunk 100 981 50712
+usp_post_chunk 100 45 1635
+physical_op tbl idx est_rows
+----------- --- --- --------
+Hash Match [stmt_line] [PK_stmt_line] 789411.0
+Clustered Index Scan [stmt_line] [PK_stmt_line] 404551.0
+Nested Loops [recon_run] [PK_recon_run] 1.0
+equality_columns inequality_columns included_columns avg_impact_pct user_seeks
+---------------- ------------------ ---------------- -------------- ----------
+[business_date] [account_id] [ext_ref], [amount] 34 100
+== C: fixed (index restored from the plan / missing-index DMV evidence)
+proc_name execs avg_elapsed_ms avg_logical_reads
+--------- ----- -------------- -----------------
+usp_match_chunk 100 100 1480
+usp_post_chunk 100 45 1645
+physical_op tbl idx est_rows
+----------- --- --- --------
+Hash Match [stmt_line] [IX_stmt_date_acct_ref] 789411.0
+Nested Loops [recon_run] [PK_recon_run] 1.0
+Index Seek [stmt_line] [IX_stmt_date_acct_ref] 404551.0
+equality_columns inequality_columns included_columns avg_impact_pct user_seeks
+---------------- ------------------ ---------------- -------------- ----------
+== summary
+log                                      status   att match_ms  post_ms total_ms  chnk dlock  ltmo  p50_ms  max_ms
+01_A_healthy.log                         OK         1     1945      544     2572   200     0     0      38     533
+01_B_regressed.log                       OK         1    24931     1415    26479   200     0     0     428    2025
+01_C_fixed.log                           OK         1     2991     1355     4484   200     0     0      78     192
+breaks postings naive_postings naive_dup_breaks naive_extra_postings unposted_chunks balance_mismatch_accts net_balance_drift
+13003 13003 0 0 0 0 0 .00

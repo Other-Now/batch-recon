@@ -1,0 +1,51 @@
+== v1: report under REPEATABLE READ, holding its transaction 20s
+-- blocking chain 6 s into the batch (REPEATABLE READ report)
+blocked_spid blocker_spid wait_type wait_ms wait_resource blocked_proc blocker_program blocker_iso blocker_input
+------------ ------------ --------- ------- ------------- ------------ --------------- ----------- -------------
+61 58 LCK_M_X 3646 KEY: 5:72057594047627264 (8194443284a0) usp_post_chunk SQLCMD 3 EXEC dbo.usp_eod_balance_report @isolation='REPEATABLE READ', @hold_s=20
+60 61 LCK_M_S 3639 KEY: 5:72057594048282624 (852aacf9b45a) usp_post_chunk recon_batch 2 EXEC dbo.usp_post_chunk 27, 3, 1;
+59 61 LCK_M_X 3625 KEY: 5:72057594047627264 (8194443284a0) usp_post_chunk recon_batch 2 EXEC dbo.usp_post_chunk 27, 3, 1;
+62 60 LCK_M_S 3617 KEY: 5:72057594048282624 (852aacf9b45a) usp_post_chunk recon_batch 2 EXEC dbo.usp_post_chunk 27, 5, 1;
+spid resource_type request_mode request_status locks
+---- ------------- ------------ -------------- -----
+58 KEY S GRANT 2000
+58 PAGE IS GRANT 10
+58 OBJECT IS GRANT 1
+59 KEY X GRANT 418
+59 PAGE IX GRANT 5
+59 OBJECT IX GRANT 3
+59 PAGE IU GRANT 1
+59 KEY X WAIT 1
+59 KEY U GRANT 1
+60 OBJECT IX GRANT 2
+60 PAGE IS GRANT 1
+60 PAGE IU GRANT 1
+60 KEY S WAIT 1
+60 KEY U GRANT 1
+60 OBJECT IS GRANT 1
+61 KEY X GRANT 346
+61 OBJECT IX GRANT 4
+61 PAGE IX GRANT 4
+61 PAGE IU GRANT 1
+61 KEY X WAIT 1
+61 KEY U GRANT 1
+62 OBJECT IX GRANT 2
+62 PAGE IS GRANT 2
+62 PAGE IU GRANT 1
+62 KEY S GRANT 1
+62 KEY S WAIT 1
+62 KEY U GRANT 1
+62 OBJECT IS GRANT 1
+== fix: ALLOW_SNAPSHOT_ISOLATION + report under SNAPSHOT
+-- blocking chain 6 s into the batch (SNAPSHOT report)
+blocked_spid blocker_spid wait_type wait_ms wait_resource blocked_proc blocker_program blocker_iso blocker_input
+------------ ------------ --------- ------- ------------- ------------ --------------- ----------- -------------
+spid resource_type request_mode request_status locks
+---- ------------- ------------ -------------- -----
+== summary (v0 = no report running, for reference)
+log                                      status   att match_ms  post_ms total_ms  chnk dlock  ltmo  p50_ms  max_ms
+03_v0_no_report.log                      OK         1     1992      732     2794   200     0     0      44     680
+03_v1_repeatable_read.log                OK         1     2314    17824    20219   200     0     0      59   16633
+03_v2_snapshot.log                       OK         1     1811      522     2406   200     0     0      35     423
+breaks postings naive_postings naive_dup_breaks naive_extra_postings unposted_chunks balance_mismatch_accts net_balance_drift
+13003 13003 0 0 0 0 0 .00

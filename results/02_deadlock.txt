@@ -1,0 +1,38 @@
+== v1 unordered: deadlock reports seen by system_health since 2026-12-03T12:29:57
+deadlock_reports
+----------------
+59
+process victim wait_resource lock_mode statement
+------- ------ ------------- --------- ---------
+process70d309c28 VICTIM KEY: 5:72057594047627264 (31178495a25a) X UPDATE dbo.account_balance         SET balance = balance + @v, updated_at = SYSUTCDATETIME()         WHERE ac
+process721fa64e8  KEY: 5:72057594047627264 (8194443284a0) X UPDATE dbo.account_balance         SET balance = balance + @v, updated_at = SYSUTCDATETIME()         WHERE ac
+process71be93c28  KEY: 5:72057594047627264 (a8fc9de67ccb) X UPDATE dbo.account_balance         SET balance = balance + @v, updated_at = SYSUTCDATETIME()         WHERE ac
+resource object idx owner owner_mode waiter waiter_mode
+-------- ------ --- ----- ---------- ------ -----------
+keylock recon.dbo.account_balance PK_account_balance process721fa64e8 X process70d309c28 X
+keylock recon.dbo.account_balance PK_account_balance process71be93c28 X process721fa64e8 X
+keylock recon.dbo.account_balance PK_account_balance process70d309c28 X process71be93c28 X
+breaks postings naive_postings naive_dup_breaks naive_extra_postings unposted_chunks balance_mismatch_accts net_balance_drift
+13003 13003 0 0 0 0 0 .00
+== v2 ordered: deadlock reports since 2026-12-03T12:31:00
+deadlock_reports
+----------------
+0
+process victim wait_resource lock_mode statement
+------- ------ ------------- --------- ---------
+resource object idx owner owner_mode waiter waiter_mode
+-------- ------ --- ----- ---------- ------ -----------
+breaks postings naive_postings naive_dup_breaks naive_extra_postings unposted_chunks balance_mismatch_accts net_balance_drift
+13003 13003 0 0 0 0 0 .00
+== summary (client-side deadlock retries per run)
+log                                      status   att match_ms  post_ms total_ms  chnk dlock  ltmo  p50_ms  max_ms
+02_v1_unordered_1.log                    OK         1     2663    11183    13946   200     5     0      84    4670
+02_v1_unordered_2.log                    OK         1     1772     6520     8365   200     7     0      63    2535
+02_v1_unordered_3.log                    OK         1     1640     7183     8899   200     4     0      54    3077
+02_v1_unordered_4.log                    OK         2     1570    10861    14071   200    26     0      54    4327
+02_v1_unordered_5.log                    OK         1     2086    14154    16312   200    17     0      61    7235
+02_v2_ordered_1.log                      OK         1     1587      507     2166   200     0     0      32     115
+02_v2_ordered_2.log                      OK         1     2756      742     3582   200     0     0      54     230
+02_v2_ordered_3.log                      OK         1     2129     1626     3836   200     0     0      65     183
+02_v2_ordered_4.log                      OK         1     2666     1600     4408   200     0     0      76     203
+02_v2_ordered_5.log                      OK         1     2733     1317     4136   200     0     0      66     302

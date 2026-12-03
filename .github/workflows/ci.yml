@@ -1,0 +1,52 @@
+name: ci
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  recon:
+    runs-on: ubuntu-24.04
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_PID: Developer
+          MSSQL_SA_PASSWORD: Recon_Pass_123
+        ports: ["1433:1433"]
+    env:
+      MSSQL_SA_PASSWORD: Recon_Pass_123
+      TXNS: "300000"
+    steps:
+      - uses: actions/checkout@v4
+      - name: ODBC driver 18 + sqlcmd + unixODBC headers
+        run: |
+          curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/ubuntu/24.04/prod noble main" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+          sudo apt-get update
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 mssql-tools18 unixodbc-dev
+          echo /opt/mssql-tools18/bin >> "$GITHUB_PATH"
+      - name: Build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+      - name: Wait for SQL Server
+        run: |
+          for i in $(seq 60); do sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -Q "select 1" && exit 0; sleep 2; done; exit 1
+      - name: Schema + seed
+        run: scripts/setup_db.sh
+      - name: Incident 01 - missing index
+        run: incidents/01_missing_index.sh
+      - name: Incident 02 - deadlock
+        run: RUNS=3 incidents/02_deadlock.sh
+      - name: Incident 03 - blocking
+        run: HOLD_S=10 incidents/03_blocking.sh
+      - name: Incident 04 - kill -9 mid-batch
+        run: TRIALS=5 incidents/04_kill.sh
+      - name: Assertions
+        run: scripts/ci_assert.sh
+      - name: Log summary
+        if: always()
+        run: perl scripts/summarize_logs.pl logs/*.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-and-logs
+          path: |
+            results/
+            logs/
